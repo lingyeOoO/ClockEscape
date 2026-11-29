@@ -7,7 +7,7 @@ const { stripTypeScriptTypes } = require('node:module');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname,'..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'clock-escape-'));
-for (const name of ['Catalog','Game','Store']) {
+for (const name of ['Catalog','SceneHit','Game','Store']) {
   const file=path.join(root,'entry/src/main/ets/domain',name+'.ets');
   const js=stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'})
     .replace(/from '([.][/][A-Za-z]+)'/g,"from '$1.mjs'");
@@ -21,7 +21,8 @@ class Memory {
 async function main(){
   const {Game,move,litCells,connected,endLock,totalHints}=await import(pathToFileURL(path.join(tmp,'Game.mjs')));
   const {Book,Session,decode}=await import(pathToFileURL(path.join(tmp,'Store.mjs')));
-  const {editions}=await import(pathToFileURL(path.join(tmp,'Catalog.mjs')));
+  const {editions, spots}=await import(pathToFileURL(path.join(tmp,'Catalog.mjs')));
+  const {sceneHit}=await import(pathToFileURL(path.join(tmp,'SceneHit.mjs')));
   let total=0;
   const t=async (id,fn)=>{const detail=await fn();total++;console.log('PASS '+id+'  '+detail);};
   const exec=(g,...commands)=>{for(const cmd of commands){const [op,v='']=cmd.split(':');g=move(g,op,v).game;}return g;};
@@ -68,6 +69,39 @@ async function main(){
   await t('X04 写失败与重试',async()=>{const p=new Memory();const s=new Session(p);await s.start(0);p.fail=true;await assert.rejects(s.action('look','drawer'));assert.equal(s.book.slots[0].focus,'');p.fail=false;await s.action('look','drawer');assert.equal(s.book.slots[0].focus,'drawer');return '失败保留原现场，重试后才收下道具';});
   await t('B04 并发点击只提交一次',async()=>{const p=new Memory();const s=new Session(p);await s.start(0);let release;p.write=x=>new Promise(ok=>{release=()=>{p.raw=x;ok();};});const first=s.action('look','panel');await assert.rejects(s.action('look','drawer'),/正在存档/);release();await first;assert.equal(s.book.slots[0].focus,'panel');return '第二个并发写入被拒绝';});
   await t('N08 收藏跨槽去重',async()=>{const p=new Memory();const s=new Session(p);await s.start(0);const g=exec(machine(new Game(0)),'travel:belfry','look:exit');p.raw=record(g);await s.open();await s.action('finish','stairs');await s.start(0);assert.deepEqual(s.book.earned,['stairs']);const b=JSON.parse(p.raw);b.slots[1]=g;b.selected=1;p.raw=JSON.stringify(b);await s.open();await s.action('finish','stairs');assert.deepEqual(s.book.earned,['stairs']);return '重开保留结局，重复通关不增加收藏数';});
+  await t('U01 四幅原画的物件定位', () => {
+    const rooms = {
+      foyer: [['drawer',15,76],['plaque',12,29],['cabinet',69,43],['panel',92,22]],
+      works: [['bench',18,76],['gears',64,38],['stairs',97,67]],
+      archive: [['ledger',18,65],['sort',55,28],['letter',88,71]],
+      belfry: [['exit',14,84],['bell',53,37],['mail',87,65]]
+    };
+    for (const width of [300, 620]) {
+      const height = width / 1.53;
+      for (const [room, objects] of Object.entries(rooms)) {
+        for (const [id, x, y] of objects) {
+          assert.equal(sceneHit(spots(room), x * width / 100, y * height / 100, width, height, 5)?.id, id);
+        }
+      }
+    }
+    return '两种画面宽度下 13 个物件均命中正确轮廓';
+  });
+  await t('U02 靠近轮廓、触屏余量和空白', () => {
+    const room = spots('foyer');
+    const paper = spots('archive').find(s => s.id === 'letter');
+    const hit = (x, y, margin) => sceneHit([paper], x, y, 500, 300, margin)?.id;
+    // Test one top vertex of the envelope, then move straight away from it.
+    const x = 84.1 * 5;
+    const y = 66.6 * 3;
+    assert.equal(hit(x, y, 0), 'letter');
+    assert.equal(hit(x, y - 4, 5), 'letter');
+    assert.equal(hit(x, y - 8, 5), undefined);
+    assert.equal(hit(x, y - 8, 10), 'letter');
+    assert.equal(sceneHit(room, 225, 160, 500, 300, 10), undefined);
+    assert.equal(sceneHit(room, -1, 2, 500, 300, 10), undefined);
+    assert.equal(sceneHit(room, 0, 0, 0, 0, 10), undefined);
+    return '鼠标 5 vp、触摸 10 vp，背景空白与画布外均不触发';
+  });
   console.log('TOTAL '+total+' / '+total+' PASS');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>fs.rmSync(tmp,{recursive:true,force:true}));

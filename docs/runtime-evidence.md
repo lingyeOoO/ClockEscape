@@ -2,25 +2,33 @@
 
 ## 构建记录
 
-DevEco Studio 5.0.13.240 自带的 Hvigor、HarmonyOS 5.0.5 SDK（API 17）构建 entry。命令任务为 assembleHap。最终 HAP 的 SHA-256 为 `def74080366a73d322d21f5756e26e84953f0ba41f37a4267325d32207df6d79`。
+DevEco Studio 5.0.13.240 自带的 Hvigor、HarmonyOS 5.0.5 SDK（API 17）构建 entry。命令任务为 assembleHap。含物件轮廓高亮的 HAP 的 SHA-256 为 `4cbec7e228072ac9a20ac57acc7f61abd4c22bfbf01cb9a6b4699a8c416488e8`。
 
 ```text
-> hvigor Finished :entry:default@CompileArkTS... after 11 s 656 ms
-> hvigor Finished :entry:default@PackageHap... after 511 ms
+> hvigor Finished :entry:default@CompileArkTS... after 3 s 477 ms
+> hvigor Finished :entry:default@PackageHap... after 294 ms
 > hvigor WARN: No signingConfig found for product default
-> hvigor BUILD SUCCESSFUL in 28 s 292 ms
+> hvigor BUILD SUCCESSFUL in 7 s 488 ms
 ```
+
+## 物件悬停与点按
+
+在原生预览器发送鼠标移动和左键事件。指针移过门厅的抽屉、展签、展柜和线路盘时，每次仅出现相应物件的暖色轮廓和名称。移到门厅空处后，截图与悬停前逐字节相同；从钟面层的报时钟直接移出画面也恢复原图。单击线路盘打开转线页面，模拟手指直接点木抽屉可以取物。悬停与移开均未增加发现或提示计数。
+
+| 鼠标靠近门厅线路盘 | 鼠标靠近档案室信封 | 鼠标靠近报时钟 |
+|:---:|:---:|:---:|
+| <img src="media/hover-panel.jpg" width="185" alt="线路盘的轮廓及名称"> | <img src="media/hover-envelope.jpg" width="185" alt="桌面上的信封泛出暖光"> | <img src="media/hover-bell.jpg" width="185" alt="钟体及钟舌的轮廓"> |
 
 ## 两条实际路线
 
-[操作录屏](media/walkthrough.mp4)由 DevEco 原生动态预览器执行 ArkUI 页面时采集。录制时只保留操作及必要等待，两个章节均为真实应用运行画面。分辨率 540 × 1040，8 帧/秒，549 帧，共 68.625 秒，视频已完整解码检查。
+[操作录屏](media/walkthrough.mp4)由 DevEco 原生动态预览器执行交付版 ArkUI 页面时采集。开头展示原画、物件悬停和移开，随后实际走通两条路线。分辨率为 540 × 1040，8 帧/秒。两个章节共 864 帧、108 秒，视频已完整解码检查。
 
 | 入场票与槽位 | 操作 | 实际观察 |
 |---|---|---|
-| 黄铜票 / 1 | 转动九宫线路、校准机芯、组合描片和格纸、排序纸带，再将铜轴与打孔音片组装，在钟面层输入四拍 | 以「整点再响」交卷，0 条提示、0 次误判、11 项发现 |
-| 青瓷票 / 2 | 先开玻璃展柜，按另一套时序整理纸带，确认拆开来信，前往信件台 | 原封寄回锁定并显示原因，登记署名开放；收到「找回署名」，全局收藏 2/4 |
+| 赤陶票 / 3 | 先修复线路，整理纸带后返回机芯室修正最后一格刻度。将两个零件组装，输入短、长、长、短四拍 | 「整点再响」，0 条提示、1 次试错、11 项发现 |
+| 黄铜票 / 3 新开一轮 | 先从展柜进入档案室，整理纸带、拆开来信，在钟面层登记作者 | 「找回署名」，0 条提示、0 次试错、8 项发现。原封寄回已锁定，既有收藏去重后为 2/4 |
 
-第一章取自功能验证版；回归测试发现的底栏背包计数刷新和禁用按钮配色已在第二章及交付版修正。交付时未连接完整手机模拟器或真机。Windows 启动脚本附于工程，可在联网到本地 HDC 设备后验证安装与系统导航。
+录制使用第三个测试存档。第一、二槽保留此前的路线记录。验证时完整手机模拟器处于离线状态，实际操作与录屏均来自原生动态预览器。
 
 ## 关闭后恢复
 
@@ -30,4 +38,4 @@ DevEco Studio 5.0.13.240 自带的 Hvigor、HarmonyOS 5.0.5 SDK（API 17）构�
 |:---:|:---:|:---:|
 | <img src="media/restore-before.jpg" width="180" alt="退出前草稿"> | <img src="media/restore-home.jpg" width="180" alt="重启后仍可继续"> | <img src="media/restore-after.jpg" width="180" alt="新进程恢复的盘面"> |
 
-[16 项测试原始输出](test-results.txt)同时涵盖 Mock 写失败、非法操作、坏档、异步并发、独立进程文件恢复和全部票面／结局组合。
+[18 项测试原始输出](test-results.txt)涵盖原画轮廓命中、鼠标与触屏容差、空白区域、Mock 写失败、非法操作、坏档、异步并发、独立进程恢复和全部票面／结局组合。

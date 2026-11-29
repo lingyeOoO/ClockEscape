@@ -24,14 +24,49 @@ export function beatText(code: string): string {
   return code.split('').map((c: string)=>c==='0'?'短':'长').join(' · ');
 }
 export class Spot {
-  id: string; title: string; x: number; y: number;
-  constructor(id: string,title: string,x: number,y: number){this.id=id;this.title=title;this.x=x;this.y=y;}
+  readonly id: string;
+  readonly title: string;
+  // Alternating x and y values, in percentages of the full room illustration.
+  readonly outline: number[];
+  left: number = 100;
+  right: number = 0;
+  top: number = 100;
+  bottom: number = 0;
+
+  constructor(id: string, title: string, outline: number[]) {
+    this.id = id;
+    this.title = title;
+    this.outline = outline;
+    for (let i = 0; i < outline.length; i += 2) {
+      this.left = Math.min(this.left, outline[i]);
+      this.right = Math.max(this.right, outline[i]);
+      this.top = Math.min(this.top, outline[i + 1]);
+      this.bottom = Math.max(this.bottom, outline[i + 1]);
+    }
+  }
 }
 export const sites: Spot[][] = [
-  [new Spot('drawer','木抽屉',14,66),new Spot('plaque','展签',20,25),new Spot('cabinet','玻璃展柜',55,45),new Spot('panel','线路盘',84,39)],
-  [new Spot('bench','工作台',17,66),new Spot('gears','传动盘',57,43),new Spot('stairs','螺旋楼梯',84,32)],
-  [new Spot('ledger','值班簿',17,64),new Spot('sort','纸带柜',53,40),new Spot('letter','信封',84,64)],
-  [new Spot('exit','楼梯门',13,70),new Spot('bell','报时钟',50,35),new Spot('mail','信件台',82,67)]
+  [
+    new Spot('drawer', '木抽屉', [1,59, 26.8,57.5, 27,85.5, 4.8,94.5, 1,92.5]),
+    new Spot('plaque', '展签', [3.4,2.6, 21.8,12.2, 21.8,49.6, 3.3,50.1]),
+    new Spot('cabinet', '玻璃展柜', [57.8,15.7, 61.1,14.1, 64.4,10.5, 69.8,8.9, 74.5,10, 78.2,14, 81.8,14.4, 81.6,77.4, 59.1,78.3, 57.8,74.3]),
+    new Spot('panel', '线路盘', [85.2,13.4, 99.2,7.6, 99.2,34.3, 85.4,36.9])
+  ],
+  [
+    new Spot('bench', '工作台', [1,72.9, 23.6,62.1, 36.6,64.7, 44.8,68.1, 43,73.1, 42.4,98.7, 36,98.7, 36.1,79.5, 13.8,90.3, 13.6,99, 4,99, 4.4,88.5, 1,86.2]),
+    new Spot('gears', '传动盘', [51.5,28, 55,22.5, 60.1,18, 65,17.6, 70.5,19.6, 75,24.8, 77.6,32.6, 78,40.4, 76.2,48.3, 72.6,54.7, 67.2,59.1, 59.2,59, 54.2,55, 50.5,48.3, 49,40, 49.2,33.2]),
+    new Spot('stairs', '螺旋楼梯', [90.1,24.9, 94.1,20, 95.9,34.8, 99.3,53.3, 99.4,77.6, 90.4,79, 90.4,69.1, 94.6,57.1, 92.3,42.3, 90.2,34.9])
+  ],
+  [
+    new Spot('ledger', '值班簿', [2.5,59.5, 8.8,57.1, 15.9,55.6, 19.3,56.7, 23.7,55.9, 29.5,67.7, 20.7,70.6, 11.2,74.4]),
+    new Spot('sort', '纸带柜', [34.5,1.2, 80.7,1.2, 80.8,61.9, 33.9,62.1]),
+    new Spot('letter', '信封', [79.5,72.2, 84.1,66.6, 95.1,68.7, 91.8,75.4])
+  ],
+  [
+    new Spot('exit', '楼梯门', [1.5,67.4, 8.4,69, 13.6,74.5, 24.3,73, 26,75.1, 25.8,94.4, 1.6,94.7]),
+    new Spot('bell', '报时钟', [49.5,11.7, 54.2,11.7, 55.8,15.6, 58.9,17.4, 60.3,21.3, 60.8,30.6, 62.1,36.8, 65.7,44.5, 66.6,48.3, 61.7,51.4, 53.4,52, 53.5,55, 54.2,56.7, 53.3,58.6, 51.7,58.6, 50.8,56.8, 51.6,54.9, 51.4,52, 44.3,51, 38.8,48.4, 39.4,45.3, 42.6,37.2, 43.7,30.5, 44.7,21, 46,17.6, 49.4,15.9]),
+    new Spot('mail', '信件台', [74.6,63.5, 82.6,62.1, 83,56.5, 88.8,54.7, 90.6,56.7, 90.6,62.2, 93.2,62.2, 93.5,51.7, 95.6,46.2, 97.8,49.8, 98.6,52, 98.7,63.4, 99.5,63.8, 99.4,69.4, 93.8,70.5, 92.7,96.5, 91.4,96.4, 91.5,70.9, 79.3,68.3, 78.7,87.5, 77.2,87.3, 77,68, 74.6,66.6])
+  ]
 ];
 export function roomName(room: string): string {return ROOM_NAMES[ROOM_IDS.indexOf(room)];}
 export function spots(room: string): Spot[]{return sites[ROOM_IDS.indexOf(room)];}

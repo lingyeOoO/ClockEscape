@@ -2,18 +2,19 @@
 
 一座闭馆后的钟楼博物馆，四间可探索的展室，一封等待处理的旧信。探索者可以先接通线路盘进入机芯室，也可以从展签和抽屉取得道具，拼合线索进入档案室。俯身查看哪件物品、是否拆信、是否走完两条路线，都会影响能从钟面层领取哪份回执。
 
-**实际运行录屏**　[观看两条通关路线，约 69 秒](docs/media/walkthrough.mp4)  
+**实际运行录屏**　[观看鼠标探索和两条通关路线](docs/media/walkthrough.mp4)
+
 **课程材料**　[软件需求说明书](docs/requirements.md) · [系统架构](docs/media/architecture.png) · [分支流程](docs/media/flow.png) · [测试原始输出](docs/test-results.txt) · [构建与恢复实测](docs/runtime-evidence.md)
 
-| 默认暗场的门厅 | 接通的线路盘 | 档案室 |
+| 鼠标移到空处 | 鼠标靠近木抽屉 | 鼠标移到玻璃展柜 |
 |:---:|:---:|:---:|
-| <img src="docs/media/foyer.jpg" width="206" alt="门厅暗场和四个现场热点"> | <img src="docs/media/circuit.jpg" width="206" alt="沿底排接到出口的实测盘面"> | <img src="docs/media/archive.jpg" width="206" alt="档案室三个现场物件"> |
+| <img src="docs/media/foyer.jpg" width="206" alt="门厅原画，没有覆盖标记"> | <img src="docs/media/hover-drawer.jpg" width="206" alt="抽屉的外轮廓亮起，出现木抽屉名称"> | <img src="docs/media/hover-cabinet.jpg" width="206" alt="玻璃展柜单独亮起"> |
 | 叠合后的符号线索 | 拆信后的信件台 | 两轮后的结局收藏 |
 | <img src="docs/media/craft.jpg" width="206" alt="背包内的解码叠片及符号次序"> | <img src="docs/media/mail.jpg" width="206" alt="拆信后原封寄回关闭，公开署名开放"> | <img src="docs/media/album.jpg" width="206" alt="两份已收藏的回执"> |
 
 ## 试玩
 
-首次打开点「开始逃脱」。房间图上的编号与下方现场清单一一对应。在暗处难以辨认背景时，可以点右上角「点亮提灯」，再次点击恢复暗场。画面照明不消耗限次提示。
+首次打开点「开始逃脱」。将鼠标移到原画中的物件附近，它的轮廓会泛出暖光，并显示名称。单击物件即可调查，移到空处提示就消失。触屏可直接点物件，下方「现场物件」也有同名入口。右上角「点亮提灯」能照亮暗处，再点一次恢复暗场。
 
 - **门厅**　四个热点可以自由检查。线路盘按真实端口连通计算，转动方块后只有接到左侧入口的部分会亮；接到右侧出口后点「通电检验」。另一条路线要求把两件物品在背包中组合，再结合现场记录输入三位数字。
 - **机芯室和档案室**　工作台上的目标值用于校准联动刻度；值班簿上的时间顺序用于排列纸带。档案柜打开后可以拿信，拆开蜡封前有二次确认。
@@ -35,12 +36,13 @@
 |---|---|
 | `entry/src/main/ets/pages/Index.ets` | Navigation 页面、图上热点、道具合成、机关交互、进度状态和结局确认 |
 | `entry/src/main/ets/components/Kit.ets` | 线路方块、页栏、动作行等复用组件 |
+| `entry/src/main/ets/components/RoomScene.ets`、`domain/SceneHit.ets` | 在画面上定位鼠标和触点，沿命中物件的原画轮廓绘制高亮与名称 |
 | `entry/src/main/ets/domain/Catalog.ets` | 房间、票面、线索、道具与结局目录 |
 | `entry/src/main/ets/domain/Game.ets` | 光路搜索、刻度耦合、纸带与节拍校验、路线门槛 |
 | `entry/src/main/ets/domain/Store.ets`、`data/PreferencesPort.ets` | 校验三槽存档、串行提交、原生写盘 |
 | `tests/run.cjs`、`docs/` | 可复现测试、需求、图和真实运行素材 |
 
-在工程目录使用 Node.js 24 运行 `node --disable-warning=ExperimentalWarning tests/run.cjs`。测试直接载入应用使用的领域源码，16 项通过。三套票面和四个结局的 12 种组合均能到达、归档并恢复。录屏演示其中两条路线，来源为 DevEco 原生动态预览器。
+在工程目录使用 Node.js 24 运行 `node --disable-warning=ExperimentalWarning tests/run.cjs`。18 项测试全部通过，其中两项检查四幅原画的命中区域、鼠标与触屏的边缘容差和背景空白。三套票面和四个结局的 12 种组合均能到达、归档并恢复。录屏演示其中两条路线，来源为 DevEco 原生动态预览器。
 
 ## Git 历史
 

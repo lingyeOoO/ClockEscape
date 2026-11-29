@@ -4,6 +4,7 @@ import { Book, Session } from '../domain/Store';
 import { Game, endLock, hintText, litCells, maskAt, openRoom, solved, stock, totalHints } from '../domain/Game';
 import { Ending, Item, PUZZLES, ROOM_IDS, STRIPS, Spot, beatText, editions, endingBy, endings, items, milestone, roomName, spotBy, spots } from '../domain/Catalog';
 import { Action, Bar, StripButton, WireTile, BG, CARD, EDGE, GOLD, INK, MINT, SUB } from '../components/Kit';
+import { RoomScene } from '../components/RoomScene';
 
 @Entry
 @Component
@@ -104,7 +105,7 @@ struct Index {
       this.cover()
       ForEach([this.rev],(k: number)=>{
         this.label('展馆开放记录');this.title(this.game.edition<0?'领取你的入场票':'存档 '+(this.book.selected+1)+'　'+(this.game.ending?endingBy(this.game.ending).title:roomName(this.game.room)))
-        this.body(this.game.edition<0?'在实景画面中点选物件，也可以使用下方的现场清单。每一步操作都会自动保存。':
+        this.body(this.game.edition<0?'鼠标靠近物件会显示名称，点击即可调查。手机上可直接点物件，也可使用现场清单。进度自动保存。':
           editions[this.game.edition].label+'　·　已记 '+this.game.flags.length+' 项发现　·　已收藏 '+this.book.earned.length+' / 4 结局')
         if(this.ready){
           this.btn(this.game.edition<0?'开始逃脱':(this.game.ending?'查看通关回执':'继续探索'),()=>{if(this.game.edition<0){this.openSlot(this.book.selected);}else{this.navigate('play');}})
@@ -117,25 +118,15 @@ struct Index {
       this.feedback()
     }.padding(16).width('100%').alignItems(HorizontalAlign.Start)}.height('100%').width('100%').backgroundColor(BG).align(Alignment.TopStart)
   }
-  @Builder roomArt(){
-    Stack({alignContent:Alignment.TopStart}){
-      Image(this.img(this.game.room)).width('100%').height('100%').objectFit(ImageFit.Fill)
-      Row().width('100%').height('100%').backgroundColor(this.lamp?'#24101822':'#70101C26')
-      ForEach(spots(this.game.room),(p: Spot,i: number)=>{
-        Button((i+1).toString(),{type:ButtonType.Circle}).width(34).height(34).fontSize(15).fontWeight(FontWeight.Bold)
-          .fontColor('#FFE0AB').backgroundColor('#D5202824').border({width:1.7,color:'#E8BC77'})
-          .position({x:p.x+'%',y:p.y+'%'}).translate({x:-17,y:-17}).accessibilityText('检查'+p.title).onClick(()=>this.command('look',p.id))
-      },(p: Spot)=>p.id)
-    }.aspectRatio(1.53).width('100%').borderRadius(10).clip(true)
-  }
   @Builder room(){
     Row(){Text(roomName(this.game.room)).fontSize(28).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1)
       Button(this.lamp?'收起提灯':'点亮提灯',{type:ButtonType.Normal}).height(36).fontSize(12).fontColor(GOLD)
         .backgroundColor(CARD).borderRadius(6).onClick(()=>{this.lamp=!this.lamp;this.rev++;})
     }.width('100%')
-    this.roomArt();this.body(this.intro(this.game.room));this.label('现场物件')
-    ForEach(spots(this.game.room),(p: Spot,i: number)=>{
-      Action({label:(i+1)+'　'+p.title,detail:this.game.has(p.id)?'已有调查记录':'',go:()=>this.command('look',p.id)})
+    RoomScene({roomId:this.game.room,artwork:this.img(this.game.room),lampOn:this.lamp,inspect:(id: string)=>this.command('look',id)})
+    this.body(this.intro(this.game.room));this.label('现场物件')
+    ForEach(spots(this.game.room),(p: Spot)=>{
+      Action({label:p.title,detail:this.game.has(p.id)?'已有调查记录':'',go:()=>this.command('look',p.id)})
     },(p: Spot)=>p.id)
   }
   @Builder hint(){
