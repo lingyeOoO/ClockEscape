@@ -38,7 +38,11 @@ function checked(source: Game): Game {
   permitted(!g.has('sorted')||(g.has('ledger')&&g.strips.join('')===e.timeline.join('')),'纸带不符');
   permitted(!g.has('letter')||g.has('sorted'),'来信来源异常');permitted(!g.has('opened')||g.has('letter'),'缺少来信');
   permitted(!g.has('master')||(g.has('aligned')&&g.has('sorted')),'报时轮缺零件');
-  permitted(!g.ending||(g.room==='belfry'&&endLock(g,g.ending)===''),'结局条件异常');
+  permitted(!g.beats||g.has('master'),'节拍缺少报时轮');
+  permitted(!g.strips.length||g.has('cabinet'),'纸带柜不可达');
+  permitted(g.gears.every((n: number)=>n===0)||g.has('power'),'传动盘不可达');
+  const exit=g.ending==='stairs'?'exit':g.ending==='chime'?'bell':'mail';
+  permitted(!g.ending||(g.room==='belfry'&&g.focus===exit&&endLock(g,g.ending)===''),'结局条件异常');
   return g;
 }
 export function decode(raw: string): Book {

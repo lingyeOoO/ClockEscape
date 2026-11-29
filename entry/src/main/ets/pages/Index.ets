@@ -226,7 +226,11 @@ struct Index {
       Scroll(this.scroll){Column({space:11}){
         ForEach([this.rev],(k: number)=>{if(this.game.ending){this.receipt()}else if(this.game.focus){this.focus()}else{this.room();this.feedback()}},(k: number)=>k.toString())
       }.width('100%').padding({left:15,right:15,top:6,bottom:20}).alignItems(HorizontalAlign.Start)}.layoutWeight(1).align(Alignment.TopStart)
-      if(!this.game.ending){Row({space:6}){this.cell('地图',()=>this.navigate('map'));this.cell('背包 '+stock(this.game).length,()=>this.navigate('bag'));this.cell('手记',()=>this.navigate('notes'))}.width('100%').padding(9).backgroundColor('#152222')}
+      if(!this.game.ending){
+        ForEach([stock(this.game).length],(count: number)=>{
+          Row({space:6}){this.cell('地图',()=>this.navigate('map'));this.cell('背包 '+count,()=>this.navigate('bag'));this.cell('手记',()=>this.navigate('notes'))}.width('100%').padding(9).backgroundColor('#152222')
+        },(n: number)=>n.toString())
+      }
     }.height('100%').width('100%').backgroundColor(BG)
   }
   @Builder map(){

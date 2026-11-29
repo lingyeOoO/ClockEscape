@@ -28,9 +28,9 @@ export struct Action {
 export struct StripButton {
   @Prop label: string='';@Prop active: boolean=false;@Prop locked: boolean=false;go:()=>void=()=>{};
   build(){Button(this.label,{type:ButtonType.Normal}).fontSize(14).fontWeight(FontWeight.Medium)
-    .fontColor(this.active?'#172321':(this.locked?'#92A29C':INK))
-    .backgroundColor(this.active?GOLD:CARD).height(43).width('100%').borderRadius(7)
-    .border({width:1,color:this.active?GOLD:EDGE}).enabled(!this.locked).opacity(1).onClick(()=>this.go())}
+    .fontColor(this.locked?'#92A29C':(this.active?'#172321':INK))
+    .backgroundColor(this.active&&!this.locked?GOLD:CARD).height(43).width('100%').borderRadius(7)
+    .border({width:1,color:this.active&&!this.locked?GOLD:EDGE}).enabled(!this.locked).opacity(1).onClick(()=>this.go())}
 }
 @Component
 export struct WireTile {
