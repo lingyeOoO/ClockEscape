@@ -7,7 +7,7 @@ const { stripTypeScriptTypes } = require('node:module');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname,'..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'clock-escape-'));
-for (const name of ['Catalog','Instruments','SceneHit','Game','Store']) {
+for (const name of ['Catalog','Instruments','SceneHit','Game','Store','Story']) {
   const file=path.join(root,'entry/src/main/ets/domain',name+'.ets');
   const js=stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'})
     .replace(/from '([.][/][A-Za-z]+)'/g,"from '$1.mjs'");
@@ -24,6 +24,7 @@ async function main(){
   const {editions, spots}=await import(pathToFileURL(path.join(tmp,'Catalog.mjs')));
   const {instruments,mass,moment}=await import(pathToFileURL(path.join(tmp,'Instruments.mjs')));
   const {sceneHit}=await import(pathToFileURL(path.join(tmp,'SceneHit.mjs')));
+  const {foundTraces,roomStory,endingLead,nextMorning,witnessCredit,ORIGINAL_TIME}=await import(pathToFileURL(path.join(tmp,'Story.mjs')));
   let total=0;
   const t=async (id,fn)=>{const detail=await fn();total++;console.log('PASS '+id+'  '+detail);};
   const exec=(g,...commands)=>{for(const cmd of commands){const [op,v='']=cmd.split(':');g=move(g,op,v).game;}return g;};
@@ -55,7 +56,7 @@ async function main(){
   function upper(g) {
     const k=instruments[g.edition];g=exec(g,'travel:resonance','look:score','look:organ');
     for(const n of k.melody(g.first))g=exec(g,'tone:'+n);
-    return exec(g,'sound','look:stamp','travel:regulator','look:legend','look:dial','minute:'+k.answerMinute(),'syncTime');
+    return exec(g,'sound','look:stamp','travel:regulator','look:legend','look:dial','minute:'+k.answerMinute(),'syncTime','look:hatch','infer:warning');
   }
   function complete(i,reverse=false) {
     const g=new Game(i);
@@ -157,7 +158,7 @@ async function main(){
     for(const n of instruments[0].bearings(0))m=exec(m,'star:'+n);
     m=exec(m,'sight','look:highRoll','travel:resonance','look:organ','tone:1');
     let k=exec(complete(0),'travel:regulator','look:dial');
-    const before=JSON.parse(record(k));before.slots[0].flags=before.slots[0].flags.filter(f=>f!=='synced');before.slots[0].minute=12;
+    const before=JSON.parse(record(k));before.slots[0].flags=before.slots[0].flags.filter(f=>f!=='synced'&&f!=='reconstructed');before.slots[0].minute=12;
     assert.equal(decode(JSON.stringify(before)).slots[0].minute,12);
     for(const [game,key] of [[w,'weights'],[a,'stars'],[m,'notes']])assert.deepEqual(decode(record(game)).slots[0][key],game[key]);
     return '砝码、星位、六音与分钟分别从已写存档恢复';});
@@ -166,16 +167,67 @@ async function main(){
       for(const key of ['weights','stars','notes','minute','legacyReceipt'])delete slot[key];slot.hints=slot.hints.slice(0,5);
     }return book;}
     const g=machine(new Game(0));g.room='belfry';g.focus='bell';
-    const from=v1(g);let b=decode(JSON.stringify(from));assert.equal(b.schema,2);assert.equal(b.slots[0].room,'foyer');assert.ok(b.slots[0].has('aligned'));assert.equal(b.slots[0].hints.length,9);
+    const from=v1(g);let b=decode(JSON.stringify(from));assert.equal(b.schema,3);assert.equal(b.slots[0].room,'foyer');assert.ok(b.slots[0].has('aligned'));assert.equal(b.slots[0].hints.length,9);
     from.slots[0].focus='exit';from.slots[0].ending='stairs';from.earned=['stairs'];
     b=decode(JSON.stringify(from));assert.equal(b.slots[0].legacyReceipt,true);assert.equal(decode(JSON.stringify(b)).slots[0].ending,'stairs');
     assert.throws(()=>exec(b.slots[0],'back'));return '旧钟面层中途回门厅并保留零件；旧回执收藏与再次读档通过';});
   await t('P07 错误分钟与伪造权限',()=>{
-    let g=complete(1);const b=JSON.parse(record(g));b.slots[0].flags=b.slots[0].flags.filter(f=>f!=='synced');
-    g=decode(JSON.stringify(b)).slots[0];assert.throws(()=>exec(g,'minute:60'));g=exec(g,'minute:0','syncTime');
+    let g=complete(1);const b=JSON.parse(record(g));b.slots[0].flags=b.slots[0].flags.filter(f=>f!=='synced'&&f!=='reconstructed');
+    g=exec(decode(JSON.stringify(b)).slots[0],'look:dial');assert.throws(()=>exec(g,'minute:60'));g=exec(g,'minute:0','syncTime');
     assert.equal(g.has('synced'),false);assert.equal(g.minute,0);assert.throws(()=>exec(g,'travel:belfry'));
     const fake=JSON.parse(record(new Game(0)));fake.slots[0].flags=['stamp'];assert.throws(()=>decode(JSON.stringify(fake)));
     return '拒绝 60 分与越区打孔卡，错误分钟保留供微调';});
+  await t('S01 证据随物件与路线出现',()=>{
+    const fresh=new Game(1);assert.deepEqual(foundTraces(fresh),[]);
+    const mech=exec(well(machine(fresh)),'travel:foyer');
+    const paper=exec(sky(archive(fresh)),'travel:foyer');
+    assert.match(roomStory(mech),/卸过钟轴/);assert.match(roomStory(paper),/谁动过钟/);
+    for(const g of [mech,paper])assert.ok(foundTraces(g).every(t=>!['score','reconstructed','opened'].includes(t.flag)));
+    assert.equal(foundTraces(exec(fresh,'look:drawer','look:drawer')).length,1);
+    return '门厅随第一份工单改变，重看不重复，空档及单线无合谱、署名或结论剧透';});
+  await t('S02 口述署名、匿名与留白',()=>{
+    const base=exec(sky(archive(well(machine(new Game(1))))),'travel:resonance','look:score');
+    const outcomes=new Set();
+    for(const mode of ['signed','private','']){
+      const g=mode?exec(base,'testimony:'+mode):base;
+      if(mode)assert.throws(()=>exec(g,'testimony:'+(mode==='signed'?'private':'signed')));
+      assert.equal(witnessCredit(decode(record(g)).slots[0]),witnessCredit(g));
+      const done=exec(upper(g),'travel:belfry','look:exit','finish:stairs');
+      outcomes.add(witnessCredit(done));
+    }
+    assert.equal(outcomes.size,3);assert.throws(()=>exec(new Game(0),'testimony:signed'));
+    assert.throws(()=>exec(base,'testimony:no'));return '三种口述状态均可完成，许可不可覆盖，回执分别兑现';});
+  await t('S03 门背推理与错误反证',()=>{
+    const b=JSON.parse(record(complete(0)));b.slots[0].flags=b.slots[0].flags.filter(f=>f!=='reconstructed');
+    let g=decode(JSON.stringify(b)).slots[0];assert.throws(()=>exec(g,'travel:belfry'));
+    g=exec(g,'infer:break','infer:break','infer:loss');assert.equal(g.errors,2);
+    assert.ok(g.has('theoryBreak')&&g.has('theoryLoss'));assert.throws(()=>exec(g,'infer:other'));
+    g=exec(decode(record(g)).slots[0],'infer:warning','travel:belfry');assert.equal(g.room,'belfry');
+    assert.throws(()=>exec(new Game(1),'infer:warning'));
+    return '未核实不能进顶层，两种误判各计一次并保存，正确推断开放钟面';});
+  await t('S04 四个翌日与三套检具',()=>{
+    const mornings=new Set();const clocks=new Set();
+    for(let i=0;i<3;i++){
+      const g=complete(i);clocks.add(g.minute);
+      assert.ok(foundTraces(g).find(t=>t.flag==='reconstructed').words.includes(ORIGINAL_TIME));
+      const inTower=exec(g,'travel:belfry');
+      const results=[exec(inTower,'look:exit','finish:stairs'),exec(inTower,'look:mail','finish:sealed'),
+        exec(g,'travel:archive','look:letter','unseal','travel:belfry','look:mail','finish:named')];
+      let bell=exec(inTower,'mix:axle+disc','look:bell');for(const b of editions[i].beat)bell=exec(bell,'beat:'+b);
+      results.push(exec(bell,'finish:chime'));for(const r of results)mornings.add(nextMorning(r));
+      assert.match(endingLead(results[3]),/蜡封完好/);assert.match(nextMorning(results[2]),/周棠/);
+    }
+    assert.equal(clocks.size,3);assert.equal(mornings.size,4);return '三张票检具读数不同，史实时刻始终 18:17，四个决定各有次日回响';});
+  await t('S05 八室旧进度及回执的兼容',()=>{
+    function old(g){const b=JSON.parse(record(g));b.schema=2;for(const s of b.slots){s.flags=s.flags.filter(f=>f!=='reconstructed');delete s.storyArchive;}return b;}
+    const active=old(exec(complete(1),'travel:belfry','look:bell'));let g=decode(JSON.stringify(active)).slots[0];
+    assert.equal(g.room,'regulator');assert.equal(g.focus,'hatch');assert.ok(g.has('synced'));assert.equal(g.storyArchive,false);
+    assert.equal(exec(g,'infer:warning','travel:belfry').room,'belfry');
+    const ended=old(exec(complete(1),'travel:belfry','look:exit','finish:stairs'));g=decode(JSON.stringify(ended)).slots[0];
+    assert.ok(g.storyArchive);assert.match(endingLead(g),/铜轴的刻线/);assert.equal(decode(record(g)).slots[0].ending,'stairs');
+    const bad=JSON.parse(record(new Game(1)));bad.slots[0].flags=['witnessSigned'];assert.throws(()=>decode(JSON.stringify(bad)));
+    ended.slots[0].flags.push('witnessSigned');assert.throws(()=>decode(JSON.stringify(ended)));
+    return '旧顶层续档回到存根，旧回执保留原文，伪造口述和新版标记均拒绝';});
   console.log('TOTAL '+total+' / '+total+' PASS');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>fs.rmSync(tmp,{recursive:true,force:true}));

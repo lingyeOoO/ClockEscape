@@ -5,9 +5,11 @@ export const STRIPS: string[] = ['试鸣','校针','封印'];
 export const PUZZLES: string[] = ['panel','cabinet','gears','sort','bell','beam','astrolabe','organ','dial'];
 export const MAIN_LOCKS: string[] = ['power','cabinet','aligned','sorted','balanced','charted','tuned','synced'];
 export const FLAGS: string[] = ['drawer','plaque','overlay','power','cabinet','bench','aligned','ledger','sorted','letter','opened','master',
-  'plate','balanced','lowRoll','atlas','charted','highRoll','score','tuned','stamp','legend','synced'];
+  'plate','balanced','lowRoll','atlas','charted','highRoll','score','tuned','stamp','legend','synced',
+  'witnessSigned','witnessPrivate','theoryBreak','theoryLoss','reconstructed'];
 export const MILESTONES: string[] = ['找到透明描片','抄下展签，取得格纸','拼合解码叠片','机芯室的门亮起绿灯','展柜打开，发现档案室入口','抄下刻度与后半段节拍','校准传动盘，取出铜轴','读到值班簿和前半段节拍','整理纸带，取出音片','找到未拆的来信','拆信，辨认出钟匠署名','装成报时轮',
-  '抄下配重铭牌的两个读数','三臂秤托住闸门','取得井谱与三齿轮读数','记录日、月、星的方位','三重星环对准方位','取得星谱与四齿轮读数','读懂双声部演奏次序','六音引发共鸣','取到五齿轮打孔卡','读懂三组轮的归零规则','校时中枢解除钟面层门闩'];
+  '抄下配重铭牌的两个读数','三臂秤托住闸门','取得井谱与三齿轮读数','记录日、月、星的方位','三重星环对准方位','取得星谱与四齿轮读数','读懂双声部演奏次序','六音引发共鸣','取到五齿轮打孔卡','读懂三组轮的归零规则','校准检具，露出原始调拨存根',
+  '得到许禾的具名口述许可','约定匿名保留口述','用轴端扳手印排除断裂','用完整配件签收排除遗失','核实停钟是为了给下街示警'];
 export class Edition {
   label: string; digits: number[]; order: number[]; gears: number[]; timeline: number[]; beat: string;
   constructor(label: string,digits: number[],order: number[],gears: number[],timeline: number[],beat: string) {

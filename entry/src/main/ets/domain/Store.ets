@@ -5,7 +5,7 @@ import { instruments } from './Instruments';
 
 export interface TextPort {read(): Promise<string>;write(value: string): Promise<void>;}
 export class Book {
-  schema: number=2; selected: number=0; serial: number=0;
+  schema: number=3; selected: number=0; serial: number=0;
   slots: Game[]=[new Game(),new Game(),new Game()]; earned: string[]=[];
   copy(): Book {const n=new Book();n.selected=this.selected;n.serial=this.serial;n.slots=this.slots.slice();n.earned=this.earned.slice();return n;}
 }
@@ -16,11 +16,12 @@ function nums(v: number[],length: number,max: number): boolean {
 function draft(v: number[], limit: number, choices: number): boolean {
   return Array.isArray(v) && v.length<=limit && v.every((n: number)=>isIndex(n,choices));
 }
-function checked(source: Game, old: boolean): Game {
+function checked(source: Game, schema: number): Game {
+  const old=schema===1;
   permitted(!!source&&Number.isInteger(source.edition)&&source.edition>=-1&&source.edition<editions.length,'票号异常');
   const g=new Game(source.edition);
   const roomIds=old?['foyer','works','archive','belfry']:ROOM_IDS;
-  const flags=old?FLAGS.slice(0,12):FLAGS;
+  const flags=old?FLAGS.slice(0,12):schema===2?FLAGS.slice(0,23):FLAGS;
   const hintCount=old?5:PUZZLES.length;
   permitted(roomIds.indexOf(source.room)>=0&&typeof source.focus==='string'&&typeof source.first==='string'&&typeof source.ending==='string','房间异常');
   permitted(Array.isArray(source.flags)&&distinct(source.flags)&&source.flags.every((f: string)=>flags.indexOf(f)>=0),'进度标记异常');
@@ -46,6 +47,18 @@ function checked(source: Game, old: boolean): Game {
     g.weights=source.weights.slice();g.stars=source.stars.slice();g.notes=source.notes.slice();
     g.minute=source.minute;g.legacyReceipt=source.legacyReceipt;
   }
+  if(schema<3){
+    g.storyArchive=!!g.ending;
+    if(schema===2&&g.room==='belfry'&&!g.ending){
+      permitted(g.has('synced')&&(!g.focus||spots('belfry').some((s)=>s.id===g.focus)),'旧钟面层位置异常');
+      g.room='regulator';g.focus='hatch';
+    }
+  }else{
+    permitted(typeof source.storyArchive==='boolean','历史回执格式异常');
+    g.storyArchive=source.storyArchive;
+  }
+  permitted(!g.legacyReceipt||g.storyArchive,'缺少旧版回执');
+  permitted(!g.storyArchive||(!!g.ending&&g.flags.every((f: string)=>FLAGS.indexOf(f)<23)),'封存回执异常');
   if(g.edition===-1){
     const untouched=new Game();permitted(JSON.stringify(g)===JSON.stringify(untouched),'空槽含有记录');return g;
   }
@@ -79,6 +92,9 @@ function checked(source: Game, old: boolean): Game {
   permitted(!g.has('stamp')||g.has('tuned'),'打孔卡缺少来源');
   permitted((!g.has('legend')&&g.minute===-1)||openRoom(g,'regulator'),'中枢不可达');
   permitted(!g.has('synced')||(g.has('legend')&&kit.timeCorrect(g.minute)),'校时证据缺失');
+  permitted(!(g.has('witnessSigned')&&g.has('witnessPrivate')),'口述许可冲突');
+  permitted((!g.has('witnessSigned')&&!g.has('witnessPrivate'))||g.has('score'),'口述缺少双卷依据');
+  permitted((!g.has('reconstructed')&&!g.has('theoryBreak')&&!g.has('theoryLoss'))||g.has('synced'),'推断缺少原始存根');
   const exit=g.ending==='stairs'?'exit':g.ending==='chime'?'bell':'mail';
   permitted(!g.ending||(g.room==='belfry'&&g.focus===exit&&endLock(g,g.ending)===''),'结局条件异常');
   return g;
@@ -87,10 +103,10 @@ export function decode(raw: string): Book {
   if(raw===''){return new Book();}
   try {
     const src=JSON.parse(raw) as Book;
-    permitted(!!src&&(src.schema===1||src.schema===2)&&isIndex(src.selected,3)&&Number.isSafeInteger(src.serial)&&src.serial>=0,'存档头异常');
+    permitted(!!src&&(src.schema===1||src.schema===2||src.schema===3)&&isIndex(src.selected,3)&&Number.isSafeInteger(src.serial)&&src.serial>=0,'存档头异常');
     permitted(Array.isArray(src.slots)&&src.slots.length===3&&Array.isArray(src.earned)&&src.earned.length<=endings.length&&distinct(src.earned),'存档结构异常');
     permitted(src.earned.every((id: string)=>endings.some((e)=>e.id===id)),'未知的成就');
-    const b=new Book();b.selected=src.selected;b.serial=src.serial;b.earned=src.earned.slice();b.slots=src.slots.map((slot: Game)=>checked(slot,src.schema===1));
+    const b=new Book();b.selected=src.selected;b.serial=src.serial;b.earned=src.earned.slice();b.slots=src.slots.map((slot: Game)=>checked(slot,src.schema));
     permitted(b.slots.every((g: Game)=>!g.ending||b.earned.indexOf(g.ending)>=0),'结局未归档');return b;
   }catch(_){throw new Error('存档校验未通过，请重读或确认重置。');}
 }

@@ -8,6 +8,7 @@ import { PuzzleStation } from '../components/PuzzleStation';
 import { ObjectDetail } from '../components/ObjectDetail';
 import { instruments, tones } from '../domain/Instruments';
 import { RoomScene } from '../components/RoomScene';
+import { COMMISSION, LETTER_TEXT, ORIGINAL_TIME, Trace, endingLead, foundTraces, nextMorning, objectTrace, roomStory, witnessCredit, witnessReply } from '../domain/Story';
 
 @Entry
 @Component
@@ -59,7 +60,7 @@ struct Index {
   private confirmText(): string {
     if(this.pending==='reset'){return '三个存档和已收藏的结局都会清空。';}
     if(this.pending.startsWith('new')){return '覆盖这个槽的本轮进度，已收藏的结局仍会保留。';}
-    if(this.pending==='unseal'){return '阅读后能公开署名，同时失去原封寄回的机会。';}
+    if(this.pending==='unseal'){return '信封上写着“小满亲启”。揭开后可以查明寄信人，但小满收到的就不再是一封原封的家书。';}
     return '提交后本轮结束并归档。你可以先返回，继续探索其他房间。';
   }
   private playBack(): void{if(this.game.focus&&!this.game.ending){this.command('back');}else{this.close();}}
@@ -73,18 +74,6 @@ struct Index {
     if(room==='well'){return $r('app.media.well');}if(room==='observatory'){return $r('app.media.observatory');}
     if(room==='resonance'){return $r('app.media.resonance');}if(room==='regulator'){return $r('app.media.regulator');}
     if(room==='belfry'){return $r('app.media.belfry');}return $r('app.media.foyer');
-  }
-  private intro(room: string): string{
-    switch(room){
-      case 'foyer': return '旧电路垂在墙上，展柜底下拖出一道擦痕。钟楼有两条检修道。';
-      case 'works': return '齿轮咬合处积着铜粉。工作台上的图纸标出了井下的设备。';
-      case 'archive': return '值班簿和纸带在等最后一次交接。桌边的旧信仍留着蜡封。';
-      case 'well': return '井壁的刻痕在水光里晃动。闸门的重量，全压在三只挂钩上。';
-      case 'observatory': return '圆顶只开了一道缝。星光要穿过三个环，才照得到桌边的卷轴。';
-      case 'resonance': return '管壁留下两道磨痕。不同方向送来的两卷谱，在这里合成一段旋律。';
-      case 'regulator': return '中枢没有时针。通往钟面的铁门，等着消失的那一分钟。';
-      default: return '脚下是整座钟楼。铁门、信件台和报时钟各等待一种决定。';
-    }
   }
   private station(): boolean {return ['beam','astrolabe','organ','dial'].indexOf(this.game.focus)>=0;}
   @Builder passage(room: string){
@@ -111,9 +100,9 @@ struct Index {
     Stack({alignContent:Alignment.BottomStart}){
       Image($r('app.media.belfry')).width('100%').height('100%').objectFit(ImageFit.Cover)
       Column().width('100%').height('100%').linearGradient({angle:180,colors:[['#1A10171D',0],['#AF0C1417',0.64],['#F5101919',1]]})
-      Column({space:7}){Text('钟楼博物馆　/　闭馆夜场').fontSize(13).fontColor(GOLD)
+      Column({space:7}){Text('钟楼博物馆　/　撤展前夜').fontSize(13).fontColor(GOLD)
         Text('钟楼密室逃脱').fontSize(36).fontWeight(FontWeight.Bold).fontColor(INK)
-        Text('解开机关，决定最后一封信的归宿。').fontSize(14).fontColor('#DCDACD')
+        Text('停针以后，下街为什么还听见四声钟？').fontSize(14).fontColor('#DCDACD')
       }.alignItems(HorizontalAlign.Start).padding(17)
     }.width('100%').height(213).borderRadius(12).clip(true)
   }
@@ -121,11 +110,11 @@ struct Index {
     Scroll(){Column({space:13}){
       this.cover()
       ForEach([this.rev],(k: number)=>{
-        this.label('展馆开放记录');this.title(this.game.edition<0?'领取你的入场票':'存档 '+(this.book.selected+1)+'　'+(this.game.ending?endingBy(this.game.ending).title:roomName(this.game.room)))
-        this.body(this.game.edition<0?'点击房间原画调查，鼠标靠近会亮起物件轮廓。放大可查看细节，手记自动抄录线索。':
+        this.label(this.game.edition<0?'许禾的委托':'夜班交接');this.title(this.game.edition<0?'最后一张旧展签':'存档 '+(this.book.selected+1)+'　'+(this.game.ending?endingBy(this.game.ending).title:roomName(this.game.room)))
+        this.body(this.game.edition<0?COMMISSION:
           editions[this.game.edition].label+'　·　已记 '+this.game.flags.length+' 项发现　·　已收藏 '+this.book.earned.length+' / 4 结局')
         if(this.ready){
-          this.btn(this.game.edition<0?'开始逃脱':(this.game.ending?'查看通关回执':'继续探索'),()=>{if(this.game.edition<0){this.openSlot(this.book.selected);}else{this.navigate('play');}})
+          this.btn(this.game.edition<0?'接过钥匙，进塔':(this.game.ending?'查看通关回执':'继续探索'),()=>{if(this.game.edition<0){this.openSlot(this.book.selected);}else{this.navigate('play');}})
           Action({label:'存档管理',detail:'三个独立位置，可另开路线',go:()=>this.navigate('slots')})
           Action({label:'结局收藏',detail:'已解锁 '+this.book.earned.length+' / 4',go:()=>this.navigate('album')})
         }else if(!this.busy){
@@ -141,7 +130,7 @@ struct Index {
         .backgroundColor(CARD).borderRadius(6).onClick(()=>{this.lamp=!this.lamp;this.rev++;})
     }.width('100%')
     RoomScene({roomId:this.game.room,artwork:this.img(this.game.room),lampOn:this.lamp,inspect:(id: string)=>this.command('look',id)})
-    this.body(this.intro(this.game.room))
+    this.body(roomStory(this.game))
     Row(){Text('检修进度').fontSize(13).fontColor(SUB).layoutWeight(1)
       Text(mainCount(this.game)+' / 8').fontSize(14).fontWeight(FontWeight.Medium).fontColor(GOLD)
     }.width('100%')
@@ -198,6 +187,37 @@ struct Index {
   @Builder endButton(id: string,label: string){
     Action({label:label,detail:endLock(this.game,id)||'确认后，本轮结束',locked:endLock(this.game,id)!=='',go:()=>{this.pending='end:'+id;}})
   }
+  @Builder testimony(){
+    this.label('对讲机　·　值班室')
+    if(witnessReply(this.game)){this.body(witnessReply(this.game))}
+    else{
+      this.body('许禾：“我就是队伍最后面那个孩子。你打算怎样记这一段？”')
+      Action({label:'问她愿不愿意署名',go:()=>this.command('testimony','signed')})
+      Action({label:'答应只记“一名夜校生”',go:()=>this.command('testimony','private')})
+    }
+  }
+  @Builder evidenceSlip(){
+    Column({space:5}){
+      Text('旧渡口钟楼　调拨存根').fontSize(18).fontWeight(FontWeight.Bold).fontColor('#26383D')
+      Divider().color('#829597')
+      Text('汛夜　'+ORIGINAL_TIME+'　／　原件').fontSize(14).fontColor('#304D56')
+      Text('整点轮停　　钟锤转下街索').fontSize(16).fontColor('#253942')
+      Text('配件齐全　　接收处盖讫').fontSize(14).fontColor('#3B565A')
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(13).backgroundColor('#C8D9D7').borderRadius(4)
+  }
+  @Builder inference(){
+    if(!this.game.has('synced')){this.body('门背夹层还夹在三轮之间。先把校时盘调到检具读数。')}
+    else{
+      this.evidenceSlip()
+      if(this.game.has('reconstructed')){this.body('整点轮停下，钟锤才腾得出来。下街听到的四下，是给夜校的撤离信号。');this.passage('belfry')}
+      else{
+        this.label('你会怎样改写旧展签？')
+        Action({label:'钟轴在汛夜自行折断',detail:this.game.has('theoryBreak')?'扳手印已排除自然断裂':'',go:()=>this.command('infer','break')})
+        Action({label:'有人卸下钟锤给下街示警',go:()=>this.command('infer','warning')})
+        Action({label:'报时配件在交接时遗失',detail:this.game.has('theoryLoss')?'签收戳表明配件齐全':'',go:()=>this.command('infer','loss')})
+      }
+    }
+  }
   @Builder focus(){
     this.label(roomName(this.game.room));this.title(spotBy(this.game.room,this.game.focus).title)
     if(PUZZLES.indexOf(this.game.focus)<0){ObjectDetail({artwork:this.img(this.game.room),roomId:this.game.room,objectId:this.game.focus})}
@@ -207,13 +227,13 @@ struct Index {
     else if(this.game.focus==='plaque'){this.body('展签上有三个刻着数值的图案，背面夹着一张方格底纸。你收下了格纸。');this.readout(editions[this.game.edition].legend());this.btn('查看背包',()=>this.navigate('bag'))}
     else if(this.game.focus==='panel'){this.circuit()}
     else if(this.game.focus==='cabinet'){this.keypad()}
-    else if(this.game.focus==='bench'){this.body('图纸边缘写着三个检修窗口的目标刻度。背面还有报时钟后来补上的最后两拍。');this.readout(editions[this.game.edition].gears.join(' / '));this.label('后半段　'+beatText(editions[this.game.edition].beat.slice(2)));this.body('井下力矩表的空载零偏为 '+instruments[this.game.edition].zero+' 格，算净力矩时从毛读数扣除。')}
+    else if(this.game.focus==='bench'){this.body('复刻检具的图纸给出了检修刻度，角上记着这套报时轮试奏码的后两拍。');this.readout(editions[this.game.edition].gears.join(' / '));this.label('后半段　'+beatText(editions[this.game.edition].beat.slice(2)));this.body('井下力矩表的空载零偏为 '+instruments[this.game.edition].zero+' 格，算净力矩时从毛读数扣除。')}
     else if(this.game.focus==='gears'){this.gearPuzzle()}
     else if(this.game.focus==='stairs'){this.body('铁梯绕过轮轴，沿井壁一直向下。');this.passage('well')}
-    else if(this.game.focus==='ledger'){this.body('旧值班簿夹着三张登记条，墨迹旁留有报时用的前两拍。');this.readout(editions[this.game.edition].logbook());this.label('前半段　'+beatText(editions[this.game.edition].beat.slice(0,2)));this.body('星环修正　'+instruments[this.game.edition].offsetsText())}
+    else if(this.game.focus==='ledger'){this.body('值班簿夹着复刻检具的三张检修条和这套报时轮试奏码的前两拍。');this.readout(editions[this.game.edition].logbook());this.label('前半段　'+beatText(editions[this.game.edition].beat.slice(0,2)));this.body('星环修正　'+instruments[this.game.edition].offsetsText())}
     else if(this.game.focus==='sort'){this.archivePuzzle()}
     else if(this.game.focus==='letter'){
-      this.body(!this.game.has('letter')?'信封被纸带柜的黄铜压条扣着。先整理三张纸带。':this.game.has('opened')?'“我修过这座钟。若它还能走，请替我写上名字。”落款是周棠。':'你取得一封盖着蜡印的来信。可以原封寄回，也可以拆开寻找作者。')
+      this.body(!this.game.has('letter')?'信封被纸带柜的黄铜压条扣着。先整理三张纸带。':this.game.has('opened')?LETTER_TEXT:'收件栏只有“小满亲启”四个字。蜡印没动过。你可以把它原样带下去，也可以揭开，看看是谁没能按时回家。')
       if(this.game.has('letter')&&!this.game.has('opened')){this.btn('拆开来信',()=>{this.pending='unseal';})}
     }
     else if(this.game.focus==='plate'){this.body('力矩等于重量乘以距轴心的距离，再将三项相加。内、中、外挂钩距轴心一、二、三格。把工作台的零偏从毛读数扣去。');this.readout(instruments[this.game.edition].plateText())}
@@ -225,27 +245,33 @@ struct Index {
         if(openRoom(this.game,'resonance')){this.passage('resonance')}else{this.btn('返回钟楼门厅',()=>this.command('travel','foyer'))}
       }else{this.body(this.game.focus==='lowRoll'?'谱匣被井闸压住。先调平三臂秤。':'光栓扣着谱卷。先让三环合光。')}
     }
-    else if(this.game.focus==='score'){this.body(instruments[this.game.edition].scoreText(this.game.first));this.label('两份原谱已按抄录方向保存在手记中。')}
+    else if(this.game.focus==='score'){this.body(instruments[this.game.edition].scoreText(this.game.first));this.body(objectTrace(this.game));this.testimony()}
     else if(this.game.focus==='stamp'){
       if(this.game.has('stamp')){this.body('卡片带着一排新切出的孔。');this.readout('五齿轮 · 余 '+instruments[this.game.edition].marks[2]);this.passage('regulator')}
       else{this.body('滑块尚未落下。六音吻合后，打孔机会切出最后一份读数。')}
     }
-    else if(this.game.focus==='legend'){this.body('整点后三只轮子从零起，每分钟各进一齿。三齿轮到三归零，四齿轮到四归零，五齿轮到五归零。把三份记录同时出现的那一分钟拨到盘上。');this.label('表盘范围　00 至 59 分')}
-    else if(this.game.focus==='hatch'){this.body('铁门后就是钟面层。三个小窗对应三只独立的归零轮。');this.passage('belfry')}
-    else if(this.game.focus==='exit'){this.body('这扇楼梯门由机芯联动开启。穿过它，就能完成这场逃脱。');this.endButton('stairs','从楼梯离场')}
-    else if(this.game.focus==='mail'){this.body('展览有两个收件处。家属收信箱保留来信的原貌；署名登记台会将作者写入公开展签。');this.endButton('sealed','原封寄回家属');this.endButton('named','登记并公开署名')}
+    else if(this.game.focus==='legend'){this.body('三套展教检具各有零位。三轮每分钟各进一齿，分别逢三、四、五归零。拨到三份读数同时吻合的位置，门背就会放出原始记录。');this.label('检具刻度　00 至 59 分')}
+    else if(this.game.focus==='hatch'){this.inference()}
+    else if(this.game.focus==='exit'){this.body('送印的师傅在楼梯下等你。你可以带原件去复核，让馆方先撤掉旧展签。');this.endButton('stairs','带工单下楼复核')}
+    else if(this.game.focus==='mail'){this.body('左边是寄给小满的家属专袋，右边是明早送印的展签校样。家书和公共记录，各有各的收件人。');this.endButton('sealed','把原封家书交给小满');this.endButton('named','把钟匠署名写上展签')}
     else if(this.game.focus==='bell'){
       this.body(this.game.has('master')?'报时轮已就位。根据值班簿和工作台的两半记录，依次输入四拍。':'钟架少了一套报时轮。分别探索机芯室和档案室，取得可组装的两个零件。')
       this.readout(beatText(this.game.beats)||'—　—　—　—')
       Row({space:6}){this.cell('短拍',()=>this.command('beat','0'),false,!this.game.has('master')||this.game.beats.length>=4);this.cell('长拍',()=>this.command('beat','1'),false,!this.game.has('master')||this.game.beats.length>=4);this.cell('退一拍',()=>this.command('undo'),false,!this.game.beats.length)}.width('100%')
       this.btn('敲响报时钟',()=>{this.pending='end:chime';},!this.game.has('master')||this.game.beats.length!==4)
     }
+    if(this.game.focus!=='score'&&objectTrace(this.game)){this.label('现场留下的痕迹');this.body(objectTrace(this.game))}
     this.feedback();this.hint()
     Action({label:'回到现场',go:()=>this.command('back')})
   }
   @Builder receipt(){
     this.label('钟楼通关回执　/　'+editions[this.game.edition].label);this.title(endingBy(this.game.ending).title)
-    this.body(endingBy(this.game.ending).story);this.readout('提示 '+totalHints(this.game)+'　·　试错 '+this.game.errors)
+    this.body(endingLead(this.game))
+    if(!this.game.storyArchive){
+      this.label('第二天');this.body(nextMorning(this.game))
+      this.label('交接册里的口述页');this.body(witnessCredit(this.game))
+    }
+    this.readout('提示 '+totalHints(this.game)+'　·　试错 '+this.game.errors)
     this.body('先开启'+(this.game.first==='power'?'机芯室':'档案室')+'，共留下 '+this.game.flags.length+' 项发现。')
     this.btn('查看结局收藏',()=>this.navigate('album'));Action({label:'另开一轮',detail:'进入存档管理',go:()=>this.navigate('slots')})
   }
@@ -281,6 +307,7 @@ struct Index {
   }
   @Builder notes(){
     this.title('调查手记');this.body('入场票　'+editions[this.game.edition].label+'　·　提示 '+totalHints(this.game)+'　·　试错 '+this.game.errors)
+    Action({label:'那一夜的证据',detail:'已记 '+foundTraces(this.game).length+' 条　·　查看许禾的委托和口述',go:()=>this.navigate('casefile')})
     if(this.game.has('plaque')){this.label('展签');this.body(editions[this.game.edition].legend())}
     if(this.game.has('overlay')){this.label('透明叠片');this.body(editions[this.game.edition].ribbon())}
     if(this.game.has('bench')){this.label('工作台图纸');this.body('刻度 '+editions[this.game.edition].gears.join(' / ')+'　后两拍 '+beatText(editions[this.game.edition].beat.slice(2)))}
@@ -301,6 +328,14 @@ struct Index {
     Divider().color(EDGE);this.label('发现顺序')
     if(!this.game.flags.length){this.body('检查现场后，这里会自动记录发现。')}
     ForEach(this.game.flags,(f: string,i: number)=>{this.body((i+1)+'　'+milestone(f))},(f: string)=>f)
+  }
+  @Builder casefile(){
+    this.label('撤展交接　／　调查手记');this.title('那一夜的证据');this.body(COMMISSION)
+    if(foundTraces(this.game).length===0){this.body('纸页还是空的。先从门厅的一件实物开始。')}
+    ForEach(foundTraces(this.game),(t: Trace)=>{
+      Divider().color(EDGE);this.label(t.place+'　／　'+t.title);this.body(t.words)
+    },(t: Trace)=>t.flag)
+    if(witnessReply(this.game)){Divider().color(EDGE);this.label('经本人确认的口述');this.body(witnessReply(this.game))}
   }
   @Builder slots(){
     this.title('存档管理');this.body('三个位置分别保存。新入场票会轮换谜面，已获得的结局跨槽保留。')
@@ -324,7 +359,7 @@ struct Index {
       Column(){Bar({title:'钟楼档案',back:()=>this.close()})
         Scroll(){Column({space:12}){
           ForEach([this.rev+'/'+this.selectedItem+'/'+this.msg+'/'+this.textExplore],(k: string)=>{
-            if(name==='map'){this.map()}else if(name==='bag'){this.bag()}else if(name==='notes'){this.notes()}else if(name==='slots'){this.slots()}else{this.album()}
+            if(name==='map'){this.map()}else if(name==='bag'){this.bag()}else if(name==='notes'){this.notes()}else if(name==='casefile'){this.casefile()}else if(name==='slots'){this.slots()}else{this.album()}
           },(k: string)=>k)
           if(name!=='bag'){this.feedback()}
         }.width('100%').padding(15).alignItems(HorizontalAlign.Start)}.layoutWeight(1).align(Alignment.TopStart)

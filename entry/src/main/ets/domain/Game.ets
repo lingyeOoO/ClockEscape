@@ -9,6 +9,7 @@ export class Game {
   digits: string=''; strips: number[]=[]; beats: string=''; hints: number[]=PUZZLES.map(() => 0); errors: number=0;
   weights: number[]=[]; stars: number[]=[]; notes: number[]=[]; minute: number=-1;
   legacyReceipt: boolean=false;
+  storyArchive: boolean=false;
   constructor(edition: number=-1){this.edition=edition;}
   has(flag: string): boolean {return this.flags.indexOf(flag)>=0;}
   grant(flag: string): void {if(!this.has(flag)){this.flags.push(flag);}}
@@ -16,7 +17,7 @@ export class Game {
     const g=new Game(this.edition);g.room=this.room;g.focus=this.focus;g.first=this.first;g.ending=this.ending;
     g.flags=this.flags.slice();g.wires=this.wires.slice();g.gears=this.gears.slice();g.digits=this.digits;
     g.strips=this.strips.slice();g.beats=this.beats;g.hints=this.hints.slice();g.errors=this.errors;
-    g.weights=this.weights.slice();g.stars=this.stars.slice();g.notes=this.notes.slice();g.minute=this.minute;g.legacyReceipt=this.legacyReceipt;return g;
+    g.weights=this.weights.slice();g.stars=this.stars.slice();g.notes=this.notes.slice();g.minute=this.minute;g.legacyReceipt=this.legacyReceipt;g.storyArchive=this.storyArchive;return g;
   }
 }
 export class Move {
@@ -34,18 +35,19 @@ export function openRoom(g: Game,room: string): boolean {
     case 'observatory': return g.has('sorted');
     case 'resonance': return g.has('lowRoll') && g.has('highRoll');
     case 'regulator': return g.has('stamp');
-    case 'belfry': return g.has('synced') || (g.legacyReceipt && !!g.ending);
+    case 'belfry': return g.has('reconstructed') || (g.storyArchive && !!g.ending && (g.has('synced') || g.legacyReceipt));
     default: return false;
   }
 }
 export function roomGate(room: string): string {
   const gates: string[]=['从这里开始','接通门厅线路盘','解开门厅玻璃展柜','校准机芯室的传动盘','整理档案室的纸带',
-    '从配重井和星图室各取一份谱带','完成六音共鸣并取出打孔卡','解开中枢的三周期分钟锁'];
+    '从配重井和星图室各取一份谱带','完成六音共鸣并取出打孔卡','校准中枢，在检修门背核实停钟原因'];
   return gates[ROOM_IDS.indexOf(room)] || '';
 }
 export function mainCount(g: Game): number {return MAIN_LOCKS.filter((flag: string)=>g.has(flag)).length;}
 export function nextTask(g: Game): string {
-  if(g.has('synced')){return '钟面层的门闩已开。你可以处理来信、离场，或让大钟重新报时。';}
+  if(g.has('reconstructed')){return '你已查明钟声的去向。去钟面层决定如何交接。';}
+  if(g.has('synced')){return '点中枢右侧检修门，取出当夜存根，核对停钟的原因。';}
   if(g.has('stamp')){return '校时中枢已开放。三份齿轮余数都记在手记里。';}
   if(g.has('tuned')){return '共鸣已经停止。去打孔机取走最后一份读数。';}
   if(g.has('lowRoll')&&g.has('highRoll')){return '两卷谱带已经齐全，去共鸣室读谱并试奏。';}
@@ -85,7 +87,7 @@ export function litCells(wires: number[]): number[] {
 export function connected(w: number[]): boolean {return litCells(w).indexOf(5)>=0&&(maskAt(w,5)&2)!==0;}
 export function totalHints(g: Game): number {return g.hints.reduce((s: number,n: number)=>s+n,0);}
 export function endLock(g: Game,id: string): string {
-  if(!openRoom(g,'belfry')){return '先在校时中枢解除门闩';}
+  if(!openRoom(g,'belfry')){return '先在校时中枢查明停钟原因';}
   if(id==='stairs'){return g.has('aligned')?'':'先校准机芯室的传动盘';}
   if(id==='sealed'){return !g.has('letter')?'先到档案室取信':g.has('opened')?'信封已经拆开':'';}
   if(id==='named'){return g.has('opened')?'':'先到档案室阅读来信';}
@@ -125,6 +127,27 @@ export function move(old: Game,op: string,v: string=''): Move {
       if(v==='stamp'&&g.has('tuned')){g.grant(v);}
       return new Move(g);
     case 'back': g.focus='';return new Move(g);
+    case 'testimony': {
+      objectAt(g,'score');
+      permitted(g.room==='resonance' && g.has('score'),'先在共鸣室拼好两半工单');
+      permitted(v==='signed'||v==='private','请选择口述记录方式');
+      permitted(!g.has('witnessSigned')&&!g.has('witnessPrivate'),'已经和许禾约定了记录方式');
+      g.grant(v==='signed'?'witnessSigned':'witnessPrivate');
+      return new Move(g,'口述已依约记入本轮调查。');
+    }
+    case 'infer': {
+      objectAt(g,'hatch');
+      permitted(g.room==='regulator' && g.has('synced'),'先校准三轮，取出门背的旧存根');
+      permitted(!g.has('reconstructed'),'停钟原因已核实');
+      if(v==='warning'){
+        g.grant('reconstructed');return new Move(g,'许禾轻声说：“原来钟一直在干它该干的事。”');
+      }
+      permitted(v==='break'||v==='loss','未知的推断');
+      const tag=v==='break'?'theoryBreak':'theoryLoss';
+      const reason=v==='break'?'轴上是两道整齐的扳手印。断轴不会留下这样的对称压痕。':'工单上有完整配件的签收戳。缺少的钟锤被接去了别处。';
+      if(g.has(tag)){return new Move(g,reason);}
+      g.grant(tag);return failure(g,reason);
+    }
     case 'mix': {
       const pair=v.split('+');const have=stock(g);permitted(pair.length===2&&pair[0]!==pair[1]&&pair.every((p: string)=>have.indexOf(p)>=0),'请选择两件已取得的不同道具');
       const key=pair.sort().join('+');const tag=key==='film+paper'?'overlay':key==='axle+disc'?'master':'';
@@ -178,7 +201,7 @@ export function move(old: Game,op: string,v: string=''): Move {
     case 'syncTime':
       objectAt(g,'dial');permitted(!g.has('synced')&&g.has('legend')&&g.has('stamp')&&g.minute>=0,'先读刻度图例，再选择分钟');
       if(!instruments[g.edition].timeCorrect(g.minute)){return failure(g,'至少一组齿轮没有归位。对照手记的三种余数再试。');}
-      g.grant('synced');return new Move(g,'三组齿轮咬合，钟面层的铁门打开了');
+      g.grant('synced');return new Move(g,'三组齿轮咬合，检修门背的夹层松开了');
     case 'clear':
       if(g.focus==='organ'&&!g.has('tuned')){g.notes=[];}
       else if(g.focus==='astrolabe'&&!g.has('charted')){g.stars=[];}

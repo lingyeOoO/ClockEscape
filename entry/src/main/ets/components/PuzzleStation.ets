@@ -113,7 +113,7 @@ export struct PuzzleStation {
     this.textLine('点表盘选分钟，或用微调键修正。选定的时刻要同时满足三份齿轮读数。')
     MinuteDial({minute:this.game.minute,locked:this.game.has('synced'),choose:(n: number)=>this.send('minute',n.toString())})
     this.caption('当前分针　'+(this.game.minute<0?'未设置':this.game.minute.toString().padStart(2,'0')+' 分'))
-    if(this.game.has('synced')){this.textLine('三轮已归位。右侧的检修铁门可以通行。');this.go('返回中枢','back')}
+    if(this.game.has('synced')){this.textLine('三轮已归位。去右侧检修门看夹层中的原始存根。');this.go('返回中枢','back')}
     else{
       Row({space:5}){this.choiceKey('−1 分','minute',((Math.max(0,this.game.minute)+59)%60).toString());
         this.choiceKey('归零','minute','0');this.choiceKey('+1 分','minute',((Math.max(0,this.game.minute)+1)%60).toString())}.width('100%')
