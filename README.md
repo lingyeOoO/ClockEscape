@@ -1,14 +1,14 @@
 # 钟楼密室逃脱
 
-八室版（2.0.0）。闭馆后，钟楼停在了没有人记得的那一分钟。玩家可以先修机芯，也可以先查档案。两条支线各留下一份谱带；先开启的门，会改变后来演奏的声部顺序。故事最后，钟匠的信可以原封寄回，也可以拆读并署名。
+《撤展前夜》，版本 2.1.0。明早，印刷厂就要把旧馆藏卡上的“汛夜，机件损坏”印上新展签。馆员许禾递给负责交接的你一把钥匙。她当时在下街，记得很清楚：钟停以后，她还听见了四声。你只有这次夜班去查清当时发生了什么。
 
-[八室实际操作录屏](docs/media/walkthrough.mp4) · [软件需求说明书](docs/requirements.md) · [系统架构](docs/media/architecture.png) · [分支流程](docs/media/flow.png) · [实测与恢复记录](docs/runtime-evidence.md)
+[从接钥匙到次日展签的实际录屏](docs/media/walkthrough.mp4) · [软件需求说明书](docs/requirements.md) · [系统架构](docs/media/architecture.png) · [分支流程](docs/media/flow.png) · [实测与恢复记录（含结局）](docs/runtime-evidence.md)
 
-| 门厅原画 | 放大和平移后的线路盘 | 配重井 |
+| 许禾的委托 | 点击门厅原画调查 | 抽屉里的饭盒 |
 |:---:|:---:|:---:|
-| <img src="docs/media/foyer.jpg" width="200" alt="默认通过原画探索的钟楼门厅"> | <img src="docs/media/zoom.jpg" width="200" alt="放大后横向拖动，右墙线路盘高亮"> | <img src="docs/media/well.jpg" width="200" alt="石井、三臂秤及右侧谱匣"> |
-| 星图室 | 共鸣室 | 校时中枢 |
-| <img src="docs/media/observatory.jpg" width="200" alt="星位图、星环和星谱卷"> | <img src="docs/media/resonance.jpg" width="200" alt="总谱、音管、打孔机"> | <img src="docs/media/regulator.jpg" width="200" alt="校时图例、分针与铁门"> |
+| <img src="docs/media/story-commission.jpg" width="200" alt="拆展前的委托"> | <img src="docs/media/story-foyer.jpg" width="200" alt="钟楼门厅的可调查原画"> | <img src="docs/media/story-drawer.jpg" width="200" alt="木抽屉中的饭盒和镂空描片"> |
+| 未拆的家书 | 两半工单碰头 | 随证据补全的手记 |
+| <img src="docs/media/story-letter-sealed.jpg" width="200" alt="写着小满亲启的信封"> | <img src="docs/media/story-interview.jpg" width="200" alt="在共鸣室与许禾约定记录方式"> | <img src="docs/media/story-journal.jpg" width="200" alt="调查手记中已有的现场证据"> |
 
 ## 试玩
 
@@ -19,11 +19,11 @@
 | 钟楼门厅 | 自选先接通九宫线路，或将展签、抽屉里的物品在背包拼合，再打开密码展柜。 |
 | 机芯室 → 配重井 | 校准会相互带动的齿轮。用工作台的空载零偏修正井壁铭牌的读数，挑选并安排三个不同砝码，平衡后从右侧取井谱。 |
 | 档案室 → 星图室 | 按值班时刻排列纸带。结合叠片顺序、星图和三项方位修正定位三环，合光后取走星谱卷。 |
-| 共鸣室 | 按总谱规定的读向交织两卷旋律。先开的检修门决定每对音由哪个声部领先，正确演奏后取五齿轮打孔卡。 |
-| 校时中枢 | 找出与三份齿轮读数同时吻合的分钟。可以直接点击表盘，也可用微调键。 |
-| 钟面层 | 八道主线机关完成后开放。楼梯、寄信与公开署名保留各自条件。把铜轴与音片装成报时轮，再敲对四拍可得第四种结局。 |
+| 共鸣室 | 在总谱处拼出两半旧工单，决定怎样记录许禾的口述。先开的门决定哪份谱领奏，正确试奏可取得打孔卡。 |
+| 校时中枢 | 转动检具，令三项读数同时吻合，再到检修门背找原始存根。用物证判断为何停钟；选错会得到可以回头检查的反证。 |
+| 钟面层 | 带工单下楼复核、原封寄回家书、依据信中允诺公开署名，或另装报时轮触发四声钟。回执写出次日的展签、收信人或听钟人的遭遇。 |
 
-三套入场票更换数值、次序和节拍。三个独立存档逐步保存谜面和草稿。旧版的图纸、道具、选择与历史回执可以读回。此前停在钟面层的未完成存档回到门厅，已获得的材料仍在。
+八道主线机关之后还要查明停钟的原因，报时结局另外需要第九道机关。三种票面改变展教检具的读数与试奏码，原件记载的历史时刻一致。证人的口述可具名、匿名或留白，馆方对钟匠署名的处理是另一个独立选择。三个槽分别保存。四室旧顶层续档回门厅，2.0 已到顶层的续档回到中枢存根处，已通关旧回执仍可原样查看。
 
 ## 在 DevEco Studio 运行
 
@@ -42,9 +42,10 @@
 | `components/RoomScene.ets`、`domain/SceneHit.ets` | 全景、放大平移、鼠标与触屏的轮廓命中 |
 | `components/ObjectDetail.ets`、`components/PuzzleStation.ets` | 原画局部和四种新增机关的操作界面 |
 | `domain/Catalog.ets`、`domain/Instruments.ets`、`domain/Game.ets` | 票面、物件、观测值、解题约束、两线汇合与结局 |
+| `domain/Story.ets` | 只显示当前槽已取得的证据，将口述许可、来信状态和结局转成对应的回执与后日谈 |
 | `domain/Store.ets`、`data/PreferencesPort.ets` | 三槽存档、旧版迁移、校验与原生写盘 |
 
-在工程目录使用 Node.js 24 运行 `node --disable-warning=ExperimentalWarning tests/run.cjs`。25 项测试通过。三种票面、两种先行分支和四种结局的 24 种组合均可通关和读回。四类新增机关的半成品都可恢复，三套配重和分钟题各有唯一解。[测试原始输出](docs/test-results.txt)
+在工程目录使用 Node.js 24 运行 `node --disable-warning=ExperimentalWarning tests/run.cjs`。30 项测试通过。三种票面、两种先行分支和四种结局的 24 种组合均可通关和读回。另测证据显隐、口述许可、误判的反证、三种检具与同一史实时刻、四种后日谈和两代旧档迁移。[测试原始输出](docs/test-results.txt)
 
 ## Git 历史
 
