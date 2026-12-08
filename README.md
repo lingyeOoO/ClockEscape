@@ -2,7 +2,7 @@
 
 《撤展前夜》，版本 2.1.0。明早，印刷厂就要把旧馆藏卡上的“汛夜，机件损坏”印上新展签。馆员许禾递给负责交接的你一把钥匙。她当时在下街，记得很清楚：钟停以后，她还听见了四声。你只有这次夜班去查清当时发生了什么。
 
-[从接钥匙到次日展签的实际录屏](docs/media/walkthrough.mp4) · [软件需求说明书](docs/requirements.md) · [系统架构](docs/media/architecture.png) · [分支流程](docs/media/flow.png) · [实测与恢复记录（含结局）](docs/runtime-evidence.md)
+[从接钥匙到次日展签的实际录屏](docs/media/walkthrough.mp4) · [软件需求说明书](docs/requirements.md) · [系统架构](docs/media/architecture.png) · [分支流程](docs/media/flow.png) · [实测与恢复记录（含结局）](docs/runtime-evidence.md) · [逐版更新日志](CHANGELOG.md)
 
 | 许禾的委托 | 点击门厅原画调查 | 抽屉里的饭盒 |
 |:---:|:---:|:---:|
@@ -49,4 +49,6 @@
 
 ## Git 历史
 
-交付包内附实际提交历史 `ClockEscape-history.bundle`，可用 `git clone ClockEscape-history.bundle ClockEscapeWork` 还原。工程基线的提交署名 Codex。课程要求个人以本人的 GitHub 账号提交实际开发变更，并在答案栏填写本人 GitHub 用户名与真实仓库地址。
+仓库账号为 [lingyeOoO](https://github.com/lingyeOoO)，项目地址为 [lingyeOoO/ClockEscape](https://github.com/lingyeOoO/ClockEscape)。[更新日志](CHANGELOG.md)按原始提交列出每次修改。想试玩四室版、八室机关版或完整剧情版，可分别打开 [rev-05](https://github.com/lingyeOoO/ClockEscape/tree/rev-05)、[rev-09](https://github.com/lingyeOoO/ClockEscape/tree/rev-09) 和 [rev-12](https://github.com/lingyeOoO/ClockEscape/tree/rev-12)。
+
+交付包内附开发阶段的提交历史 `ClockEscape-history.bundle`，可用 `git clone ClockEscape-history.bundle ClockEscapeWork` 还原。工程基线的提交署名 Codex。
